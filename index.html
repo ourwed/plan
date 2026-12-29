@@ -1,0 +1,1570 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>Perencanaan Lamaran &amp; Pernikahan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- ======================================================================
+       1. GLOBAL LOADING OVERLAY (TIMER DETIK + PROTEKSI 20s & AUTO-RELOAD 35s)
+       ====================================================================== -->
+  <div id="loadingOverlay" class="loading-overlay hidden" aria-live="polite" aria-busy="true">
+    <div class="loading-card">
+      <div class="spinner"></div>
+      <div id="loadingTitle" class="loading-title">Memproses data...</div>
+      <div id="loadingSub" class="loading-sub">Mohon tunggu sebentar, data sedang disinkronkan.</div>
+      <div id="loadingTimerBadge" class="loading-timer-badge">⏱️ 0 detik</div>
+
+      <div id="loadingSlowBox" class="loading-slow-box hidden">
+        <div id="loadingSlowMsg">
+          ⚠️ Proses memakan waktu lebih lama dari biasanya. Halaman akan dimuat ulang otomatis dalam <strong>15 detik</strong> jika belum merespons.
+        </div>
+        <button type="button" class="btn btn-gold btn-sm btn-block" onclick="triggerManualReloadFromLoading()">
+          🔄 Muat Ulang Halaman Sekarang
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- ======================================================================
+       2. HALAMAN LOGIN (PIN ADMIN / READ-ONLY + PINTU MODE ORANG TUA)
+       ====================================================================== -->
+  <section id="loginView" class="login-wrapper">
+    <div class="login-card">
+      <div class="login-emblem">💍</div>
+      <h1 class="login-title">Rencana Bahagia</h1>
+      <p class="login-subtitle">Aplikasi Perencanaan Lamaran hingga Pernikahan</p>
+
+      <div id="loginRecoveryNotice" class="loading-slow-box hidden" style="margin-bottom:14px;text-align:left;"></div>
+      <div id="loginErrorBox" class="login-error hidden"></div>
+
+      <form id="loginForm" autocomplete="off">
+        <div class="form-group">
+          <label for="loginPinInput" class="form-label">Masukkan PIN Keamanan <span class="req">*</span></label>
+          <div class="pin-input-wrap">
+            <input
+              type="password"
+              id="loginPinInput"
+              class="form-control pin-input"
+              placeholder="••••••"
+              inputmode="numeric"
+              autocomplete="new-password"
+              required
+            >
+            <button type="button" id="toggleLoginPinBtn" class="pin-toggle-btn" title="Tampilkan/Sembunyikan PIN" aria-label="Tampilkan atau sembunyikan PIN">👁️</button>
+          </div>
+        </div>
+
+        <label class="checkbox-card" for="chkShowPrayer">
+          <input type="checkbox" id="chkShowPrayer">
+          <span>
+            <span class="checkbox-title">Tampilkan Bacaan Doa Setelah Login</span>
+            <span class="checkbox-desc">Ceklis kotak ini jika ingin membaca 3 doa pilihan (waktu baca 30 detik) sebelum masuk ke aplikasi.</span>
+          </span>
+        </label>
+
+        <button type="submit" id="btnLoginSubmit" class="btn btn-primary btn-block">
+          🔓 Masuk ke Aplikasi
+        </button>
+      </form>
+
+      <div class="login-divider">atau khusus orang tua</div>
+
+      <div class="parent-entry-box">
+        <div class="parent-entry-title">👨‍👩‍👧 Mode Orang Tua (Daftar &amp; Pengajuan Tamu)</div>
+        <div class="parent-entry-desc">
+          Lihat total undangan, cek daftar tamu pihak keluarga pria/wanita, dan ajukan tambahan tamu undangan.
+        </div>
+        <button type="button" id="btnEnterParentMode" class="btn btn-gold btn-block" onclick="enterParentMode()">
+          👨‍👩‍👧 Buka Portal Orang Tua
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       3. POPUP DOA 30 DETIK (TIDAK BISA DI-SKIP)
+       ====================================================================== -->
+  <div id="prayerOverlay" class="prayer-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="prayerTitle">
+    <div class="prayer-modal">
+      <div class="prayer-header">
+        <div>
+          <h3 id="prayerTitle">🤲 Bacaan Doa &amp; Ikhtiar Kebaikan</h3>
+          <p>Luangkan sejenak untuk membaca doa sebelum memulai persiapan.</p>
+        </div>
+        <div class="prayer-countdown-pill">
+          <span>⏳</span>
+          <span id="prayerCountdownLabel">30 detik</span>
+        </div>
+      </div>
+
+      <div class="prayer-body">
+        <!-- Doa 1: QS. Al-Qashash ayat 24 -->
+        <article class="doa-card">
+          <span class="doa-badge">1. Doa Memohon Kebaikan (QS. Al-Qashash: 24)</span>
+          <div class="doa-arabic" lang="ar" dir="rtl">
+            رَبِّ إِنِّي لِمَا أَنْزَلْتَ إِلَيَّ مِنْ خَيْرٍ فَقِيرٌ
+          </div>
+          <div class="doa-latin">
+            Rabbī innī limā anzalta ilayya min khairin faqīr.
+          </div>
+          <p class="doa-meaning">
+            <strong>Artinya:</strong> &ldquo;Ya Tuhanku, sesungguhnya aku sangat memerlukan sesuatu kebaikan yang Engkau turunkan kepadaku.&rdquo;
+          </p>
+          <div class="doa-source">Rujukan: Al-Qur&rsquo;an, Surat Al-Qashash ayat 24.</div>
+        </article>
+
+        <!-- Doa 2: Doa Kemudahan (Ibnu 'Allan) -->
+        <article class="doa-card">
+          <span class="doa-badge">2. Doa Memohon Kemudahan Urusan</span>
+          <div class="doa-arabic" lang="ar" dir="rtl">
+            اللَّهُمَّ لَا سَهْلَ إِلَّا مَا جَعَلْتَهُ سَهْلًا، وَأَنْتَ تَجْعَلُ الْحَزْنَ إِذَا شِئْتَ سَهْلًا
+          </div>
+          <div class="doa-latin">
+            Allāhumma lā sahla illā mā ja&rsquo;altahu sahlā, wa anta taj&rsquo;alul hazna idzā syi&rsquo;ta sahlā.
+          </div>
+          <p class="doa-meaning">
+            <strong>Artinya:</strong> &ldquo;Ya Allah, tidak ada kemudahan kecuali yang Engkau buat mudah. Dan Engkau menjadikan kesulitan, jika Engkau kehendaki pasti akan menjadi mudah.&rdquo;
+          </p>
+          <div class="doa-source">Rujukan: Ibnu &rsquo;Allan, Al-Futuhattur Rabbaniyah, [Beirut: Daru Ihya&rsquo;it Turats Al-&rsquo;Arabi, 1971], juz IV, h. 25.</div>
+        </article>
+
+        <!-- Doa 3: HR. Ibnu Majah & Ahmad -->
+        <article class="doa-card">
+          <span class="doa-badge">3. Doa Ilmu Bermanfaat, Rezeki Baik &amp; Amal Diterima</span>
+          <div class="doa-arabic" lang="ar" dir="rtl">
+            اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا
+          </div>
+          <div class="doa-latin">
+            Allāhumma innī as-aluka &rsquo;ilman nāfi&rsquo;an, wa rizqan thayyiban, wa &rsquo;amalan mutaqabbalā.
+          </div>
+          <p class="doa-meaning">
+            <strong>Artinya:</strong> &ldquo;Ya Allah, sungguh aku memohon kepada-Mu ilmu yang bermanfaat, rezeki yang baik (halal), dan amal yang diterima.&rdquo;
+          </p>
+          <div class="doa-source">Rujukan: HR. Ibnu Majah, no. 925 dan Ahmad 6: 305, 322.</div>
+        </article>
+      </div>
+
+      <div class="prayer-footer">
+        <div class="prayer-progress-wrap">
+          <div id="prayerStatusText" class="text-muted" style="font-size:12px;font-weight:600;">
+            Mohon baca doa hingga waktu selesai (tersisa 30 detik)...
+          </div>
+          <div class="prayer-progress-track">
+            <div id="prayerProgressFill" class="prayer-progress-fill"></div>
+          </div>
+        </div>
+        <button type="button" id="btnClosePrayer" class="btn btn-primary" disabled>
+          ⏳ Tunggu 30 Detik
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       4A. SHELL PORTAL KHUSUS ORANG TUA (LIHAT & AJUKAN TAMU SAJA)
+       ====================================================================== -->
+  <div id="parentShell" class="hidden">
+    <header class="parent-topbar">
+      <div class="topbar-inner">
+        <div class="brand-area">
+          <div class="brand-icon">👨‍👩‍👧</div>
+          <div style="min-width:0;">
+            <div id="parentHeaderCoupleName" class="brand-title">Portal Daftar Tamu Undangan</div>
+            <div class="brand-sub">
+              <span>📅 Hari ini: <strong id="parentHeaderTodayDate">-</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="parent-mode-pill">
+            <span>👨‍👩‍👧</span>
+            <span>Mode Orang Tua</span>
+          </div>
+
+          <button type="button" class="btn-top" onclick="refreshParentGuestData()" title="Muat Ulang Data Tamu Terbaru">
+            <span>🔄</span><span class="top-label">Refresh</span>
+          </button>
+
+          <button type="button" class="btn-top btn-top-logout" onclick="exitParentMode()" title="Kembali ke Halaman Login">
+            <span>🚪</span><span class="top-label">Keluar</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="parentContent" class="main-container"></main>
+  </div>
+
+  <!-- ======================================================================
+       4B. SHELL APLIKASI UTAMA (ADMIN & READ-ONLY SETELAH LOGIN PIN)
+       ====================================================================== -->
+  <div id="appShell" class="hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand-area">
+          <div class="brand-icon">💍</div>
+          <div style="min-width:0;">
+            <div id="headerCoupleName" class="brand-title">Perencanaan Lamaran &amp; Pernikahan</div>
+            <div class="brand-sub">
+              <span>📅 Hari ini: <strong id="headerTodayDate">-</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <!-- Lencana Mode Read-Only -->
+          <div id="readOnlyPill" class="readonly-pill hidden" title="Anda sedang berada dalam mode Hanya Lihat (Read-Only)">
+            <span>👁️</span>
+            <span><span class="ro-label-long">Mode </span>Hanya Lihat</span>
+          </div>
+
+          <!-- Indikator Pengunjung Aktif (Avatar Hewan Anonim ala Google Docs) -->
+          <div id="presenceWrap" class="presence-wrap">
+            <button
+              type="button"
+              id="presencePill"
+              class="presence-pill"
+              onclick="togglePresencePopover(event)"
+              title="Lihat siapa saja yang sedang membuka aplikasi ini"
+              aria-haspopup="true"
+              aria-expanded="false"
+            >
+              <span id="presenceAvatars" class="presence-avatars">
+                <span class="presence-avatar">🦥</span>
+              </span>
+              <span id="presenceCountText" class="presence-count-text">1 aktif</span>
+            </button>
+
+            <div id="presencePopover" class="presence-popover hidden" role="dialog" aria-label="Pengunjung Sedang Aktif">
+              <div class="presence-popover-head">
+                <span class="presence-popover-title">👀 Sedang Mengakses Aplikasi</span>
+                <span id="presencePopoverBadge" class="badge badge-sage">1 orang</span>
+              </div>
+              <div id="presenceUserList" class="presence-user-list"></div>
+              <div class="presence-popover-foot">
+                Menghitung semua perangkat yang berhasil login (baik Admin maupun Read-Only). Status diperbarui otomatis mengikuti sinkronisasi.
+              </div>
+            </div>
+          </div>
+
+          <div id="syncStatusPill" class="sync-pill" title="Smart Auto-Refresh aktif setiap 30 detik">
+            <span id="syncDot" class="sync-dot"></span>
+            <span id="syncLabel"><span class="sync-text-long">Sinkron: </span><span id="syncTimeText">Baru saja</span></span>
+          </div>
+
+          <button type="button" class="btn-top" onclick="manualRefreshData()" title="Sinkronisasi Data Sekarang">
+            <span>🔄</span><span class="top-label">Refresh</span>
+          </button>
+
+          <!-- Tombol Khusus Admin (disembunyikan otomatis saat Mode Read-Only) -->
+          <button type="button" class="btn-top admin-only" onclick="copyParentPortalLink()" title="Salin tautan khusus untuk dibagikan ke Orang Tua">
+            <span>👨‍👩‍👧</span><span class="top-label">Link Ortu</span>
+          </button>
+
+          <a id="btnOpenSheet" href="#" target="_blank" rel="noopener noreferrer" class="btn-top admin-only" title="Buka Google Spreadsheet Database">
+            <span>📊</span><span class="top-label">Spreadsheet</span>
+          </a>
+
+          <button type="button" class="btn-top admin-only" onclick="openSettingsModal()" title="Pengaturan Tanggal Acara & Catering">
+            <span>⚙️</span><span class="top-label">Pengaturan</span>
+          </button>
+
+          <button type="button" class="btn-top admin-only" onclick="openChangePinModal()" title="Ubah PIN Admin atau PIN Read-Only">
+            <span>🔑</span><span class="top-label">Ubah PIN</span>
+          </button>
+
+          <button type="button" class="btn-top btn-top-logout" onclick="handleLogout()" title="Keluar ke Halaman Login">
+            <span>🚪</span><span class="top-label">Keluar</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Navigasi 8 Modul (termasuk Pusat Arsip + Badge ACC Tamu) -->
+    <nav class="nav-tabs-wrap" aria-label="Menu Utama">
+      <div class="nav-tabs" id="mainNavTabs">
+        <button type="button" class="nav-tab active" data-tab="dashboard" onclick="switchTab('dashboard')">
+          <span>🏠</span><span>Dashboard</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="barang" onclick="switchTab('barang')">
+          <span>🛍️</span><span>Belanja Barang</span><span id="navCountBarang" class="nav-count">0</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="vendor" onclick="switchTab('vendor')">
+          <span>🏛️</span><span>Vendor &amp; Acara</span><span id="navCountVendor" class="nav-count">0</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="treatment" onclick="switchTab('treatment')">
+          <span>💆</span><span>Treatment</span><span id="navCountTreatment" class="nav-count">0</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="checklist" onclick="switchTab('checklist')">
+          <span>📋</span><span>Checklist KUA</span><span id="navCountChecklist" class="nav-count">0</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="tamu" onclick="switchTab('tamu')">
+          <span>👥</span><span>Tamu &amp; Catering</span><span id="navCountTamu" class="nav-count">0</span><span id="navPendingTamuBadge" class="nav-pending-badge hidden" title="Pengajuan tamu orang tua menunggu ACC">0 ACC</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="tabungan" onclick="switchTab('tabungan')">
+          <span>💰</span><span>Tabungan &amp; Dana</span><span id="navCountTabungan" class="nav-count">0</span>
+        </button>
+        <button type="button" class="nav-tab nav-tab-archive" data-tab="arsip" onclick="switchTab('arsip')">
+          <span>📦</span><span>Arsip</span><span id="navCountArsip" class="nav-count">0</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Banner Pemberitahuan Setelah Auto-Reload / Reload Manual -->
+    <div id="recoveryBannerWrap" class="recovery-banner-wrap hidden">
+      <div class="recovery-banner" role="alert">
+        <div class="recovery-banner-body">
+          <strong>⚠️ Halaman Dimuat Ulang karena Loading Terlalu Lama</strong>
+          <div id="recoveryBannerText" style="margin-top:3px;">
+            Posisi halaman dan filter terakhir Anda telah dipulihkan. Silakan periksa kembali daftar data Anda untuk memastikan apakah perubahan terakhir sudah tersimpan di Spreadsheet.
+          </div>
+        </div>
+        <div class="recovery-banner-actions">
+          <button type="button" class="btn btn-outline btn-sm" onclick="manualRefreshData()">🔄 Cek Data Terbaru</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="dismissRecoveryBanner()">Tutup</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Area Konten Dinamis Tiap Tab -->
+    <main id="appContent" class="main-container"></main>
+  </div>
+
+  <!-- ======================================================================
+       5. MODAL: TAMBAH / EDIT BELANJA BARANG (FASE + PAKETAN + BUKTI FOTO)
+       ====================================================================== -->
+  <div id="modalBarang" class="modal-backdrop hidden">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3 id="modalBarangTitle" class="modal-title">Tambah Barang Belanja</h3>
+        <button type="button" class="modal-close" onclick="closeModal('modalBarang')">&times;</button>
+      </div>
+      <form id="formBarang">
+        <div class="modal-body">
+          <input type="hidden" id="brgId">
+          <div class="form-grid">
+            <div class="form-group span-2">
+              <label for="brgNama" class="form-label">Nama Barang / Nama Paket <span class="req">*</span></label>
+              <input type="text" id="brgNama" class="form-control" placeholder="Contoh: Paket Skincare Wardah / Facial Wash / Mukena Silk" required>
+            </div>
+
+            <!-- Kotak Paketan 1 Harga -->
+            <div class="form-group span-2">
+              <div class="paket-form-box">
+                <label class="paket-check-row" for="brgIsPaket">
+                  <input type="checkbox" id="brgIsPaket" onchange="togglePaketField('brg')">
+                  <span>
+                    <span class="paket-check-title">📦 Ini adalah Paketan (1 Harga untuk Beberapa Barang)</span>
+                    <span class="paket-check-desc">Centang jika 1 harga &amp; 1 merk mencakup beberapa item sekaligus (contoh: Facial Wash, Serum, Toner).</span>
+                  </span>
+                </label>
+                <div id="brgIsiPaketGroup" class="paket-items-area hidden">
+                  <label for="brgIsiPaket" class="form-label">Daftar Isi Paket <span class="req">*</span></label>
+                  <textarea id="brgIsiPaket" class="form-control" style="min-height:64px;" placeholder="Pisahkan dengan koma atau baris baru. Contoh: Facial Wash, Serum, Toner, Moisturizer" oninput="updatePaketCountPreview('brg')"></textarea>
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span class="form-hint">Cukup masukkan 1 kali total harga paket pada kolom Harga di bawah.</span>
+                    <span id="brgPaketCountPreview" class="paket-preview-count">0 item di dalam paket</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="brgFase" class="form-label">Fase Acara <span class="req">*</span></label>
+              <select id="brgFase" class="form-control" required>
+                <option value="Lamaran">Lamaran</option>
+                <option value="Pernikahan">Pernikahan</option>
+              </select>
+              <span class="form-hint">Pisahkan barang untuk Lamaran agar tidak tercampur saat fokus ke Pernikahan.</span>
+            </div>
+
+            <div class="form-group">
+              <label for="brgKategori" class="form-label">Kategori / Jenis Barang <span class="req">*</span></label>
+              <select id="brgKategori" class="form-control" required></select>
+              <span class="form-hint">Belum ada kategorinya? <a href="javascript:void(0)" onclick="openKategoriManagerFromBarang()">Kelola Kategori</a></span>
+            </div>
+
+            <div class="form-group">
+              <label for="brgMerk" class="form-label">Merk / Brand</label>
+              <input type="text" id="brgMerk" class="form-control" placeholder="Contoh: Wardah, Somethinc, Zara">
+            </div>
+
+            <div class="form-group">
+              <label for="brgHarga" class="form-label">Harga Barang / Total Paket (IDR) <span class="req">*</span></label>
+              <div class="currency-input-wrap">
+                <span class="currency-prefix">Rp</span>
+                <input type="text" id="brgHarga" class="form-control idr-input" inputmode="numeric" placeholder="0" required>
+              </div>
+              <span class="form-hint">Titik ribuan otomatis muncul saat diketik (contoh: 150.000).</span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Target Waktu Pembelian (DD/MM/YYYY)</label>
+              <div class="dmy-picker" data-date-id="brgTargetBeli">
+                <input type="hidden" id="brgTargetBeli">
+                <select class="form-control dmy-day" aria-label="Tanggal"></select>
+                <span class="dmy-sep">/</span>
+                <select class="form-control dmy-month" aria-label="Bulan"></select>
+                <span class="dmy-sep">/</span>
+                <select class="form-control dmy-year" aria-label="Tahun"></select>
+                <button type="button" class="dmy-clear-btn" title="Kosongkan tanggal" aria-label="Kosongkan tanggal">&times;</button>
+              </div>
+              <span class="form-hint">Durasi/jarak waktu pembelian dihitung otomatis.</span>
+            </div>
+
+            <div class="form-group">
+              <label for="brgStatus" class="form-label">Status Pembelian <span class="req">*</span></label>
+              <select id="brgStatus" class="form-control" onchange="toggleBarangDateField()">
+                <option value="Belum Dibeli">Belum Dibeli (Merah)</option>
+                <option value="Sudah Dibeli">Sudah Dibeli (Hijau)</option>
+              </select>
+            </div>
+
+            <div class="form-group" id="brgTanggalDibeliGroup">
+              <label class="form-label">Tanggal Dibeli (DD/MM/YYYY)</label>
+              <div class="dmy-picker" data-date-id="brgTanggalDibeli">
+                <input type="hidden" id="brgTanggalDibeli">
+                <select class="form-control dmy-day" aria-label="Tanggal"></select>
+                <span class="dmy-sep">/</span>
+                <select class="form-control dmy-month" aria-label="Bulan"></select>
+                <span class="dmy-sep">/</span>
+                <select class="form-control dmy-year" aria-label="Tahun"></select>
+                <button type="button" class="dmy-clear-btn" title="Kosongkan tanggal" aria-label="Kosongkan tanggal">&times;</button>
+              </div>
+              <span class="form-hint">Otomatis terisi tanggal hari ini saat berstatus Sudah Dibeli.</span>
+            </div>
+
+            <div class="form-group">
+              <label for="brgTautan" class="form-label">Tautan Pembelian (Link Toko)</label>
+              <input type="url" id="brgTautan" class="form-control" placeholder="https://...">
+            </div>
+
+            <!-- Kotak Unggah Bukti Foto Barang (Muncul saat Status = Sudah Dibeli) -->
+            <div class="form-group span-2 hidden" id="brgFotoGroup">
+              <div class="photo-upload-box">
+                <div class="photo-upload-title">📷 Bukti Foto Barang / Struk Pembelian (Opsional)</div>
+                <span class="form-hint" style="margin-top:-4px;">
+                  Foto otomatis dikompres agar hemat memori penyimpanan namun tetap jernih saat dilihat.
+                </span>
+
+                <input type="file" id="brgPhotoCameraInput" accept="image/*" capture="environment" class="hidden" onchange="handleBarangModalPhotoFile(this)">
+                <input type="file" id="brgPhotoGalleryInput" accept="image/*" class="hidden" onchange="handleBarangModalPhotoFile(this)">
+
+                <div class="photo-action-row">
+                  <button type="button" class="btn btn-photo btn-sm" onclick="document.getElementById('brgPhotoCameraInput').click()">
+                    📸 Ambil Foto Kamera
+                  </button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('brgPhotoGalleryInput').click()">
+                    🖼️ Pilih dari Galeri
+                  </button>
+                </div>
+
+                <!-- Info Foto yang Sudah Tersimpan di Server (Saat Edit) -->
+                <div id="brgExistingPhotoBox" class="photo-preview-wrap hidden">
+                  <div class="photo-preview-meta">
+                    <div class="fw-bold" style="font-size:12.5px;color:var(--sage-dark);">✓ Bukti foto sudah tersimpan di Google Drive</div>
+                    <div id="brgExistingPhotoInfo" class="photo-compress-badge"></div>
+                    <div class="action-group mt-1">
+                      <button type="button" class="btn btn-photo btn-sm" onclick="openCurrentBarangPhotoFromModal()">🖼️ Lihat Foto</button>
+                      <button type="button" class="btn btn-danger btn-sm" onclick="markRemoveBarangModalPhoto()">🗑️ Hapus Foto</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Pratinjau Foto Baru Hasil Kompresi -->
+                <div id="brgPhotoPreviewArea" class="photo-preview-wrap hidden">
+                  <img id="brgPhotoThumb" class="photo-preview-thumb" src="" alt="Pratinjau bukti foto" onclick="previewPendingModalPhoto()">
+                  <div class="photo-preview-meta">
+                    <div class="fw-bold" style="font-size:12.5px;color:var(--sage-dark);">Foto baru siap disimpan:</div>
+                    <div id="brgPhotoCompressInfo" class="photo-compress-badge"></div>
+                    <div class="action-group mt-1">
+                      <button type="button" class="btn btn-danger btn-sm" onclick="clearPendingBarangModalPhoto()">✕ Batalkan Foto Baru</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group span-2">
+              <label for="brgCatatan" class="form-label">Catatan Tambahan</label>
+              <textarea id="brgCatatan" class="form-control" placeholder="Ukuran, warna, varian, atau info toko..."></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modalBarang')">Batal</button>
+          <button type="submit" id="btnSubmitBarang" class="btn btn-primary">💾 Simpan Barang</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       6. MODAL: KELOLA KATEGORI BARANG (TAMBAH / EDIT / HAPUS)
+       ====================================================================== -->
+  <div id="modalKategori" class="modal-backdrop hidden">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">🏷️ Kelola Kategori Barang</h3>
+        <button type="button" class="modal-close" onclick="closeModal('modalKategori')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="formKategori">
+          <input type="hidden" id="katId">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="katNama" class="form-label">Nama Kategori <span class="req">*</span></label>
+              <input type="text" id="katNama" class="form-control" placeholder="Contoh: Skincare, Toiletries" required>
+            </div>
+            <div class="form-group">
+              <label for="katKeterangan" class="form-label">Keterangan Singkat</label>
+              <input type="text" id="katKeterangan" class="form-control" placeholder="Contoh: Perawatan kulit & wajah">
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:12px;">
+            <button type="submit" id="btnSaveKategori" class="btn btn-primary btn-sm">➕ Tambah Kategori</button>
+            <button type="button" id="btnCancelEditKategori" class="btn btn-secondary btn-sm hidden" onclick="resetKategoriForm()">Batal Edit</button>
+          </div>
+        </form>
+
+        <div id="kategoriManagerList" class="cat-manager-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('modalKategori')">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       7. MODAL: TAMBAH / EDIT VENDOR & POS ACARA (DROPDOWN + PAKETAN 1 HARGA)
+       ====================================================================== -->
+  <div id="modalVendor" class="modal-backdrop hidden">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3 id="modalVendorTitle" class="modal-title">Tambah Vendor / Pos Acara</h3>
+        <button type="button" class="modal-close" onclick="closeModal('modalVendor')">&times;</button>
+      </div>
+      <form id="formVendor">
+        <div class="modal-body">
+          <input type="hidden" id="vndId">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="vndFase" class="form-label">Fase Acara <span class="req">*</span></label>
+              <select id="vndFase" class="form-control" required>
+                <option value="Lamaran">Lamaran</option>
+                <option value="Pernikahan">Pernikahan</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="vndKategoriSelect" class="form-label">Pos / Kategori Vendor <span class="req">*</span></label>
+              <div class="combo-select-wrap" data-combo-id="vndKategori">
+                <div class="combo-field-area">
+                  <select id="vndKategoriSelect" class="form-control combo-select" onchange="handleComboSelectChange('vndKategori')"></select>
+                  <input type="text" id="vndKategoriManual" class="form-control combo-manual-input hidden" placeholder="Ketik pos / kategori vendor baru...">
+                </div>
+                <button type="button" id="vndKategoriBtn" class="combo-manual-btn" onclick="toggleComboManual('vndKategori')" title="Ketik manual jika tidak ada di daftar">✏️ Manual</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="vndNama" class="form-label">Nama Vendor / Jasa / Paket <span class="req">*</span></label>
+              <input type="text" id="vndNama" class="form-control" placeholder="Contoh: Paket All-In WO Cahaya / Gedung Graha Indah" required>
+            </div>
+
+            <div class="form-group">
+              <label for="vndKontak" class="form-label">Kontak / Nama PIC</label>
+              <input type="text" id="vndKontak" class="form-control" placeholder="No. WA / Instagram / Nama PIC">
+            </div>
+
+            <!-- Kotak Paketan Vendor 1 Harga -->
+            <div class="form-group span-2">
+              <div class="paket-form-box">
+                <label class="paket-check-row" for="vndIsPaket">
+                  <input type="checkbox" id="vndIsPaket" onchange="togglePaketField('vnd')">
+                  <span>
+                    <span class="paket-check-title">📦 Ini adalah Vendor Paketan / Bundling (1 Harga untuk Banyak Layanan)</span>
+                    <span class="paket-check-desc">Centang jika 1 vendor mencakup beberapa layanan sekaligus (contoh: Venue, Catering, Dekorasi, MUA, Foto).</span>
+                  </span>
+                </label>
+                <div id="vndIsiPaketGroup" class="paket-items-area hidden">
+                  <label for="vndIsiPaket" class="form-label">Cakupan Layanan dalam Paket <span class="req">*</span></label>
+                  <textarea id="vndIsiPaket" class="form-control" style="min-height:64px;" placeholder="Pisahkan dengan koma atau baris baru. Contoh: Venue, Catering 500 porsi, Dekorasi, MUA, Dokumentasi" oninput="updatePaketCountPreview('vnd')"></textarea>
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span class="form-hint">Cukup input 1 kali Total Biaya paket pada kolom di bawah.</span>
+                    <span id="vndPaketCountPreview" class="paket-preview-count">0 layanan di dalam paket</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="vndTotal" class="form-label">Total Biaya / Harga Paket (IDR) <span class="req">*</span></label>
+              <div class="currency-input-wrap">
+                <span class="currency-prefix">Rp</span>
+                <input type="text" id="vndTotal" class="form-control idr-input" inputmode="numeric" placeholder="0" required oninput="updateVendorPreview()">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="vndDp" class="form-label">Sudah Dibayar / DP (IDR)</label>
+              <div class="currency-input-wrap">
+                <span class="currency-prefix">Rp</span>
+                <input type="text" id="vndDp" class="form-control idr-input" inputmode="numeric" placeholder="0" oninput="updateVendorPreview()">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Tenggat Pelunasan (DD/MM/YYYY)</label>
+              <div class="dmy-picker" data-date-id="vndTenggat">
+                <input type="hidden" id="vndTenggat">
+                <select class="form-control dmy-day" aria-label="Tanggal"></select>
+                <span class="dmy-sep">/</span>
+                <select class="form-control dmy-month" aria-label="Bulan"></select>
+                <span class="dmy-sep">/</span>
+                <select class="form-control dmy-year" aria-label="Tahun"></select>
+                <button type="button" class="dmy-clear-btn" title="Kosongkan tanggal" aria-label="Kosongkan tanggal">&times;</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="vndStatus" class="form-label">Status Pembayaran <span class="req">*</span></label>
+              <select id="vndStatus" class="form-control">
+                <option value="Belum Deal">Belum Deal</option>
+                <option value="DP / Cicil">DP / Cicil</option>
+                <option value="Lunas">Lunas</option>
+              </select>
+              <span id="vndSisaPreview" class="form-hint">Sisa bayar: Rp 0</span>
+            </div>
+
+            <div class="form-group span-2">
+              <label for="vndCatatan" class="form-label">Rincian Tambahan / Catatan</label>
+              <textarea id="vndCatatan" class="form-control" placeholder="Bonus, jadwal fitting, test food, atau ketentuan DP..."></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modalVendor')">Batal</button>
+          <button type="submit" class="btn btn-primary">💾 Simpan Vendor</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       8. MODAL: TAMBAH / EDIT TREATMENT & PERAWATAN (FASE + PAKETAN)
+       ====================================================================== -->
+  <div id="modalTreatment" class="modal-backdrop hidden">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3 id="modalTreatmentTitle" class="modal-title">💆 Tambah Treatment &amp; Perawatan</h3>
+        <button type="button" class="modal-close" onclick="closeModal('modalTreatment')">&times;</button>
+      </div>
+      <form id="formTreatment">
+        <div class="modal-body">
+          <input type="hidden" id="trtId">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="trtFase" class="form-label">Fase Acara <span class="req">*</span></label>
+              <select id="trtFase" class="form-control" required>
+                <option value="Lamaran">Lamaran</option>
+                <option value="Pernikahan">Pernikahan</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="trtKategoriSelect" class="form-label">Kategori Treatment <span class="req">*</span></label>
+              <div class="combo-select-wrap" data-combo-id="trtKategori">
+                <div class="combo-field-area">
+                  <select id="trtKategoriSelect" class="form-control combo-select" onchange="handleComboSelectChange('trtKategori')"></select>
+                  <input type="text" id="trtKategoriManual" class="form-control combo-manual-input hidden" placeholder="Ketik kategori treatment baru...">
+                </div>
+                <button type="button" id="trtKategoriBtn" class="combo-manual-btn" onclick="toggleComboManual('trtKategori')" title="Ketik manual jika tidak ada di daftar">✏️ Manual</button>
+              </div>
+            </div>
+
+            <div class="form-group span-2">
+              <label for="trtNama" class="form-label">Nama Treatment / Paket Perawatan <span class="req">*</span></label>
+              <input type="text" id="trtNama" class="form-control" placeholder="Contoh: Paket Bridal Spa / Facial Hydrating / Scaling Gigi" required>
+            </div>
+
+            <!-- Kotak Paketan Treatment 1 Harga -->
+            <div class="form-group span-2">
+              <div class="paket-form-box">
+                <label class="paket-check-row" for="trtIsPaket">
+                  <input type="checkbox" id="trtIsPaket" onchange="togglePaketField('trt')">
+                  <span>
+                    <span class="paket-check-title">📦 Ini adalah Treatment Paketan (1 Harga untuk Beberapa Perawatan)</span>
+                    <span class="paket-check-desc">Centang jika 1 paket salon/klinik mencakup beberapa treatment sekaligus (contoh: Lulur, Totok Wajah, Pijat, Masker).</span>
+                  </span>
+                </label>
+                <div id="trtIsiPaketGroup" class="paket-items-area hidden">
+                  <label for="trtIsiPaket" class="form-label">Rincian Perawatan dalam Paket <span class="req">*</span></label>
+                  <textarea id="trtIsiPaket" class="form-control" style="min-height:64px;" placeholder="Pisahkan dengan koma atau baris baru. Contoh: Lulur Tubuh, Totok Wajah, Pijat Relaksasi, Masker Badan" oninput="updatePaketCountPreview('trt')"></textarea>
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span class="form-hint">Cukup input 1 kali total biaya paket pada kolom Biaya di bawah.</span>
+                    <span id="trtPaketCountPreview" class="paket-preview-count">0 perawatan di dalam paket</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="trtUntukSelect" class="form-label">Untuk Siapa <span class="req">*</span></label>
+              <div class="combo-select-wrap" data-combo-id="trtUntuk">
+                <div class="combo-field-area">
+                  <select id="trtUntukSelect" class="form-control combo-select" onchange="handleComboSelectChange('trtUntuk')"></select>
+                  <input type="text" id="trtUntukManual" class="form-control combo-manual-input hidden" placeholder="Ketik penerima perawatan...">
+                </div>
+                <button type="button" id="trtUntukBtn" class="combo-manual-btn" onclick="toggleComboManual('trtUntuk')" title="Ketik manual jika tidak ada di daftar">✏️ Manual</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="trtTempat" class="form-label">Klinik / Salon / Tempat</label>
+              <input type="text" id="trtTempat" class="form-control" placeholder="Contoh: Erha, ZAP, Martha Tilaar, Barbershop...">
+            </div>
+
+            <div class="form-group">
+              <label for="trtBiaya" class="form-label">Biaya / Total Paket (IDR) <span class="req">*</span></label>
+              <div class="currency-input-wrap">
+                <span class="currency-prefix">Rp</span>
+                <input type="text" id="trtBiaya" class="form-control idr-input" inputmode="numeric" placeholder="0" required>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Target / Jadwal Treatment (DD/MM/YYYY)</label>
+              <div class="dmy-picker" data-date-id="trtTargetJadwal">
+                <input type="hidden" id="trtTargetJadwal">
+                <select class="form-control dmy-day" aria-label="Tanggal"></select>
+                <span class="dmy-sep">/</span>
+                <select class="form-control dmy-month" aria-label="Bulan"></select>
+                <span class="dmy-sep">/</span>
+                <select class="form-control dmy-year" aria-label="Tahun"></select>
+                <button type="button" class="dmy-clear-btn" title="Kosongkan tanggal" aria-label="Kosongkan tanggal">&times;</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="trtStatus" class="form-label">Status Pelaksanaan <span class="req">*</span></label>
+              <select id="trtStatus" class="form-control" onchange="toggleTreatmentDateField()">
+                <option value="Belum">Belum</option>
+                <option value="Dijadwalkan">Dijadwalkan</option>
+                <option value="Selesai">Selesai</option>
+              </select>
+            </div>
+
+            <div class="form-group" id="trtSelesaiGroup">
+              <label class="form-label">Tanggal Selesai (DD/MM/YYYY)</label>
+              <div class="dmy-picker" data-date-id="trtTanggalSelesai">
+                <input type="hidden" id="trtTanggalSelesai">
+                <select class="form-control dmy-day" aria-label="Tanggal"></select>
+                <span class="dmy-sep">/</span>
+                <select class="form-control dmy-month" aria-label="Bulan"></select>
+                <span class="dmy-sep">/</span>
+                <select class="form-control dmy-year" aria-label="Tahun"></select>
+                <button type="button" class="dmy-clear-btn" title="Kosongkan tanggal" aria-label="Kosongkan tanggal">&times;</button>
+              </div>
+            </div>
+
+            <div class="form-group span-2">
+              <label for="trtCatatan" class="form-label">Catatan / Tips Jadwal</label>
+              <textarea id="trtCatatan" class="form-control" placeholder="Contoh: Hindari peeling keras H-7, atau booking H-3 sebelumnya..."></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modalTreatment')">Batal</button>
+          <button type="submit" class="btn btn-primary">💾 Simpan Treatment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       9. MODAL: TAMBAH / EDIT CHECKLIST ADMINISTRASI & KUA (DROPDOWN + MANUAL)
+       ====================================================================== -->
+  <div id="modalChecklist" class="modal-backdrop hidden">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modalChecklistTitle" class="modal-title">Tambah Checklist KUA &amp; Tugas</h3>
+        <button type="button" class="modal-close" onclick="closeModal('modalChecklist')">&times;</button>
+      </div>
+      <form id="formChecklist">
+        <div class="modal-body">
+          <input type="hidden" id="chkId">
+          <div class="form-grid">
+            <div class="form-group span-2">
+              <label for="chkTahapSelect" class="form-label">Tahap Persiapan <span class="req">*</span></label>
+              <div class="combo-select-wrap" data-combo-id="chkTahap">
+                <div class="combo-field-area">
+                  <select id="chkTahapSelect" class="form-control combo-select" onchange="handleComboSelectChange('chkTahap')"></select>
+                  <input type="text" id="chkTahapManual" class="form-control combo-manual-input hidden" placeholder="Ketik nama tahap persiapan baru...">
+                </div>
+                <button type="button" id="chkTahapBtn" class="combo-manual-btn" onclick="toggleComboManual('chkTahap')" title="Ketik manual jika tidak ada di daftar">✏️ Manual</button>
+              </div>
+            </div>
+
+            <div class="form-group span-2">
+              <label for="chkNamaTugas" class="form-label">Nama Dokumen / Tugas <span class="req">*</span></label>
+              <input type="text" id="chkNamaTugas" class="form-control" placeholder="Contoh: Urus Surat Pengantar RT/RW" required>
+            </div>
+
+            <div class="form-group">
+              <label for="chkPjSelect" class="form-label">Penanggung Jawab</label>
+              <div class="combo-select-wrap" data-combo-id="chkPj">
+                <div class="combo-field-area">
+                  <select id="chkPjSelect" class="form-control combo-select" onchange="handleComboSelectChange('chkPj')"></select>
+                  <input type="text" id="chkPjManual" class="form-control combo-manual-input hidden" placeholder="Ketik penanggung jawab...">
+                </div>
+                <button type="button" id="chkPjBtn" class="combo-manual-btn" onclick="toggleComboManual('chkPj')" title="Ketik manual jika tidak ada di daftar">✏️ Manual</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Target Selesai (DD/MM/YYYY)</label>
+              <div class="dmy-picker" data-date-id="chkTarget">
+                <input type="hidden" id="chkTarget">
+                <select class="form-control dmy-day" aria-label="Tanggal"></select>
+                <span class="dmy-sep">/</span>
+                <select class="form-control dmy-month" aria-label="Bulan"></select>
+                <span class="dmy-sep">/</span>
+                <select class="form-control dmy-year" aria-label="Tahun"></select>
+                <button type="button" class="dmy-clear-btn" title="Kosongkan tanggal" aria-label="Kosongkan tanggal">&times;</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="chkStatus" class="form-label">Status</label>
+              <select id="chkStatus" class="form-control" onchange="toggleChecklistDateField()">
+                <option value="Belum">Belum</option>
+                <option value="Proses">Proses</option>
+                <option value="Selesai">Selesai</option>
+              </select>
+            </div>
+
+            <div class="form-group" id="chkSelesaiGroup">
+              <label class="form-label">Tanggal Selesai (DD/MM/YYYY)</label>
+              <div class="dmy-picker" data-date-id="chkTanggalSelesai">
+                <input type="hidden" id="chkTanggalSelesai">
+                <select class="form-control dmy-day" aria-label="Tanggal"></select>
+                <span class="dmy-sep">/</span>
+                <select class="form-control dmy-month" aria-label="Bulan"></select>
+                <span class="dmy-sep">/</span>
+                <select class="form-control dmy-year" aria-label="Tahun"></select>
+                <button type="button" class="dmy-clear-btn" title="Kosongkan tanggal" aria-label="Kosongkan tanggal">&times;</button>
+              </div>
+            </div>
+
+            <div class="form-group span-2">
+              <label for="chkCatatan" class="form-label">Catatan / Syarat Berkas</label>
+              <textarea id="chkCatatan" class="form-control" placeholder="Fotokopi KTP, KK, Akta Kelahiran, dll..."></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modalChecklist')">Batal</button>
+          <button type="submit" class="btn btn-primary">💾 Simpan Checklist</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       10. MODAL: TAMBAH (1-5 BARIS SEKALIGUS) / EDIT KELOMPOK TAMU (ADMIN)
+       ====================================================================== -->
+  <div id="modalTamu" class="modal-backdrop hidden">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3 id="modalTamuTitle" class="modal-title">👥 Tambah Kelompok Tamu</h3>
+        <button type="button" class="modal-close" onclick="closeModal('modalTamu')">&times;</button>
+      </div>
+      <form id="formTamu">
+        <div class="modal-body">
+          <input type="hidden" id="tmuId">
+          <div class="form-grid">
+            <!-- Ceklis Multi-Fase: Lamaran dan/atau Pernikahan -->
+            <div class="form-group span-2">
+              <label class="form-label">Diundang ke Acara <span class="req">*</span></label>
+              <div class="phase-check-grid">
+                <label id="tmuOptLamaran" class="phase-check-option" for="tmuFaseLamaran">
+                  <input type="checkbox" id="tmuFaseLamaran" onchange="updateTamuPhaseCardStyles()">
+                  <span>
+                    <span class="phase-opt-title">💐 Acara Lamaran</span>
+                    <span class="phase-opt-sub">Masuk hitungan tamu &amp; catering Lamaran</span>
+                  </span>
+                </label>
+                <label id="tmuOptPernikahan" class="phase-check-option" for="tmuFasePernikahan">
+                  <input type="checkbox" id="tmuFasePernikahan" onchange="updateTamuPhaseCardStyles()">
+                  <span>
+                    <span class="phase-opt-title">💍 Acara Pernikahan</span>
+                    <span class="phase-opt-sub">Masuk hitungan tamu &amp; catering Pernikahan</span>
+                  </span>
+                </label>
+              </div>
+              <span class="form-hint">Centang <strong>keduanya sekaligus</strong> jika diundang di Lamaran &amp; Pernikahan (berlaku untuk seluruh baris di bawah).</span>
+            </div>
+
+            <div class="form-group">
+              <label for="tmuPihakSelect" class="form-label">Pihak Pengundang <span class="req">*</span></label>
+              <div class="combo-select-wrap" data-combo-id="tmuPihak">
+                <div class="combo-field-area">
+                  <select id="tmuPihakSelect" class="form-control combo-select" onchange="handleComboSelectChange('tmuPihak')"></select>
+                  <input type="text" id="tmuPihakManual" class="form-control combo-manual-input hidden" placeholder="Ketik pihak pengundang...">
+                </div>
+                <button type="button" id="tmuPihakBtn" class="combo-manual-btn" onclick="toggleComboManual('tmuPihak')" title="Ketik manual jika tidak ada di daftar">✏️ Manual</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="tmuKategoriSelect" class="form-label">Kategori Undangan <span class="req">*</span></label>
+              <div class="combo-select-wrap" data-combo-id="tmuKategori">
+                <div class="combo-field-area">
+                  <select id="tmuKategoriSelect" class="form-control combo-select" onchange="handleComboSelectChange('tmuKategori')"></select>
+                  <input type="text" id="tmuKategoriManual" class="form-control combo-manual-input hidden" placeholder="Ketik kategori undangan baru...">
+                </div>
+                <button type="button" id="tmuKategoriBtn" class="combo-manual-btn" onclick="toggleComboManual('tmuKategori')" title="Ketik manual jika tidak ada di daftar">✏️ Manual</button>
+              </div>
+            </div>
+
+            <!-- Wadah Dinamis 1 sampai 5 Baris Tamu + Deteksi Nama Mirip/Kembar -->
+            <div class="form-group span-2" style="padding-top:8px;border-top:1px dashed var(--border);">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                <label class="form-label" style="margin:0;">Daftar Tamu / Kelompok yang Dimasukkan <span class="req">*</span></label>
+                <span class="form-hint">Sistem otomatis memeriksa nama yang sama/mirip (kode belakang grup seperti "PPG" aman).</span>
+              </div>
+
+              <div id="tamuBatchRowsContainer" class="tamu-batch-list"></div>
+
+              <div id="tamuBatchAddBar" class="tamu-batch-add-bar mt-2">
+                <button type="button" id="btnAddTamuRow" class="btn btn-outline btn-sm" onclick="addTamuBatchRow()">
+                  ➕ Tambah Baris Tamu (1/5)
+                </button>
+                <div id="tamuBatchTotalSummary" class="calc-formula-note" style="margin:0;padding:7px 11px;">
+                  Total: <strong>1 baris</strong> &bull; <strong>0 undangan</strong> (&sim;0 orang hadir)
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modalTamu')">Batal</button>
+          <button type="submit" id="btnSubmitTamu" class="btn btn-primary">💾 Simpan Kelompok Tamu</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       10B. MODAL BARU: AJUKAN TAMU TAMBAHAN (KHUSUS MODE ORANG TUA)
+       ====================================================================== -->
+  <div id="modalParentProposal" class="modal-backdrop hidden">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3 class="modal-title">✍️ Ajukan Tamu Tambahan (Orang Tua)</h3>
+        <button type="button" class="modal-close" onclick="closeModal('modalParentProposal')">&times;</button>
+      </div>
+      <form id="formParentProposal" autocomplete="off">
+        <div class="modal-body">
+          <div class="form-grid">
+            <!-- Kode Panggilan Orang Tua (Validasi Server — tanpa membocorkan kode) -->
+            <div class="form-group span-2">
+              <div class="parent-code-box">
+                <label for="prtKodeOrtu" class="form-label">🔑 Kode Panggilan Orang Tua <span class="req">*</span></label>
+                <input
+                  type="text"
+                  id="prtKodeOrtu"
+                  class="form-control parent-code-input"
+                  placeholder="Ketik panggilan orang tua Anda untuk verifikasi pengajuan..."
+                  autocomplete="off"
+                  required
+                >
+                <span class="form-hint" style="color:var(--text-body);">
+                  Hanya orang tua dengan kode panggilan yang terdaftar yang dapat mengirim pengajuan tamu. Pengajuan akan masuk ke daftar tunggu untuk di-ACC oleh calon pengantin.
+                </span>
+              </div>
+            </div>
+
+            <!-- Ceklis Acara Tujuan -->
+            <div class="form-group span-2">
+              <label class="form-label">Diundang ke Acara <span class="req">*</span></label>
+              <div class="phase-check-grid">
+                <label id="prtOptLamaran" class="phase-check-option" for="prtFaseLamaran">
+                  <input type="checkbox" id="prtFaseLamaran" onchange="updateParentProposalPhaseStyles()">
+                  <span>
+                    <span class="phase-opt-title">💐 Acara Lamaran</span>
+                    <span class="phase-opt-sub">Tamu untuk acara Lamaran</span>
+                  </span>
+                </label>
+                <label id="prtOptPernikahan" class="phase-check-option" for="prtFasePernikahan">
+                  <input type="checkbox" id="prtFasePernikahan" onchange="updateParentProposalPhaseStyles()">
+                  <span>
+                    <span class="phase-opt-title">💍 Acara Pernikahan</span>
+                    <span class="phase-opt-sub">Tamu untuk acara Pernikahan</span>
+                  </span>
+                </label>
+              </div>
+              <span class="form-hint">Bisa centang keduanya sekaligus jika diundang ke Lamaran dan Pernikahan.</span>
+            </div>
+
+            <div class="form-group">
+              <label for="prtPihakSelect" class="form-label">Pihak Keluarga <span class="req">*</span></label>
+              <div class="combo-select-wrap" data-combo-id="prtPihak">
+                <div class="combo-field-area">
+                  <select id="prtPihakSelect" class="form-control combo-select" onchange="handleComboSelectChange('prtPihak')"></select>
+                  <input type="text" id="prtPihakManual" class="form-control combo-manual-input hidden" placeholder="Ketik pihak pengundang...">
+                </div>
+                <button type="button" id="prtPihakBtn" class="combo-manual-btn" onclick="toggleComboManual('prtPihak')" title="Ketik manual jika tidak ada di daftar">✏️ Manual</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="prtKategoriSelect" class="form-label">Kategori Undangan <span class="req">*</span></label>
+              <div class="combo-select-wrap" data-combo-id="prtKategori">
+                <div class="combo-field-area">
+                  <select id="prtKategoriSelect" class="form-control combo-select" onchange="handleComboSelectChange('prtKategori')"></select>
+                  <input type="text" id="prtKategoriManual" class="form-control combo-manual-input hidden" placeholder="Ketik kategori undangan...">
+                </div>
+                <button type="button" id="prtKategoriBtn" class="combo-manual-btn" onclick="toggleComboManual('prtKategori')" title="Ketik manual jika tidak ada di daftar">✏️ Manual</button>
+              </div>
+            </div>
+
+            <div class="form-group span-2">
+              <label for="prtNamaKelompok" class="form-label">Nama Tamu / Kelompok yang Diajukan <span class="req">*</span></label>
+              <input
+                type="text"
+                id="prtNamaKelompok"
+                class="form-control"
+                placeholder="Contoh: Bapak H. Ahmad & Keluarga / Ibu-ibu Pengajian RW 04"
+                required
+                oninput="onParentProposalNameInput()"
+              >
+              <div id="prtDupBox" class="mt-1"></div>
+            </div>
+
+            <div class="form-group">
+              <label for="prtUndangan" class="form-label">Jumlah Undangan <span class="req">*</span></label>
+              <input type="text" id="prtUndangan" class="form-control int-input" inputmode="numeric" value="1" required oninput="updateParentProposalPreview()">
+            </div>
+
+            <div class="form-group">
+              <label for="prtAsumsi" class="form-label">Perkiraan Orang per 1 Undangan <span class="req">*</span></label>
+              <input type="number" id="prtAsumsi" class="form-control" min="0.5" step="0.5" value="2" required oninput="updateParentProposalPreview()">
+              <span class="form-hint">Isi 2 untuk pasangan, 1 untuk sendiri, atau 4 untuk keluarga.</span>
+            </div>
+
+            <div class="form-group span-2">
+              <div class="calc-formula-note" style="margin:0;">
+                Hasil Perkiraan Tamu Hadir: <strong id="prtPreviewHadir">2 orang</strong>
+              </div>
+            </div>
+
+            <div class="form-group span-2">
+              <label for="prtCatatan" class="form-label">Catatan Tambahan (Opsional)</label>
+              <textarea id="prtCatatan" class="form-control" placeholder="Contoh: Kerabat dekat dari Bandung, butuh undangan cetak, dll..."></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modalParentProposal')">Batal</button>
+          <button type="submit" id="btnSubmitParentProposal" class="btn btn-primary">📨 Kirim Pengajuan Tamu</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       10C. MODAL BARU: KONFIRMASI ACC / TOLAK PENGAJUAN TAMU (ADMIN)
+       ====================================================================== -->
+  <div id="modalReviewProposal" class="modal-backdrop hidden">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h3 id="revPrgTitle" class="modal-title">✅ Setujui Pengajuan Tamu</h3>
+        <button type="button" class="modal-close" onclick="closeModal('modalReviewProposal')">&times;</button>
+      </div>
+      <form id="formReviewProposal" autocomplete="off">
+        <div class="modal-body">
+          <input type="hidden" id="revPrgId">
+          <input type="hidden" id="revPrgDecision">
+
+          <p id="revPrgDesc" style="margin:0 0 8px;">Pengajuan berikut akan disetujui dan otomatis dimasukkan ke Daftar Tamu resmi:</p>
+          <div id="revPrgSummary" style="background:var(--bg-warm);border:1px solid var(--border);padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.48;"></div>
+
+          <div id="revPrgDupBox" class="mt-2"></div>
+
+          <div class="form-group mt-2">
+            <label for="revPrgAdminNote" class="form-label">Catatan Admin untuk Orang Tua (Opsional)</label>
+            <input type="text" id="revPrgAdminNote" class="form-control" placeholder="Contoh: Sudah dimasukkan / Nama sudah ada sebelumnya">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modalReviewProposal')">Batal</button>
+          <button type="submit" id="btnConfirmReviewProposal" class="btn btn-primary">✅ Ya, ACC &amp; Masukkan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       11. MODAL: TAMBAH / EDIT TABUNGAN & SUMBER DANA (FASE + DROPDOWN MANUAL)
+       ====================================================================== -->
+  <div id="modalTabungan" class="modal-backdrop hidden">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modalTabunganTitle" class="modal-title">Tambah Catatan Tabungan</h3>
+        <button type="button" class="modal-close" onclick="closeModal('modalTabungan')">&times;</button>
+      </div>
+      <form id="formTabungan">
+        <div class="modal-body">
+          <input type="hidden" id="tbgId">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="tbgFase" class="form-label">Fase / Peruntukan Dana <span class="req">*</span></label>
+              <select id="tbgFase" class="form-control" required>
+                <option value="Lamaran">Lamaran</option>
+                <option value="Pernikahan">Pernikahan</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Tanggal Setor (DD/MM/YYYY) <span class="req">*</span></label>
+              <div class="dmy-picker" data-date-id="tbgTanggal">
+                <input type="hidden" id="tbgTanggal">
+                <select class="form-control dmy-day" aria-label="Tanggal"></select>
+                <span class="dmy-sep">/</span>
+                <select class="form-control dmy-month" aria-label="Bulan"></select>
+                <span class="dmy-sep">/</span>
+                <select class="form-control dmy-year" aria-label="Tahun"></select>
+                <button type="button" class="dmy-clear-btn" title="Kosongkan tanggal" aria-label="Kosongkan tanggal">&times;</button>
+              </div>
+            </div>
+
+            <div class="form-group span-2">
+              <label for="tbgSumberSelect" class="form-label">Sumber Dana <span class="req">*</span></label>
+              <div class="combo-select-wrap" data-combo-id="tbgSumber">
+                <div class="combo-field-area">
+                  <select id="tbgSumberSelect" class="form-control combo-select" onchange="handleComboSelectChange('tbgSumber')"></select>
+                  <input type="text" id="tbgSumberManual" class="form-control combo-manual-input hidden" placeholder="Ketik sumber dana baru...">
+                </div>
+                <button type="button" id="tbgSumberBtn" class="combo-manual-btn" onclick="toggleComboManual('tbgSumber')" title="Ketik manual jika tidak ada di daftar">✏️ Manual</button>
+              </div>
+            </div>
+
+            <div class="form-group span-2">
+              <label for="tbgKeterangan" class="form-label">Keterangan <span class="req">*</span></label>
+              <input type="text" id="tbgKeterangan" class="form-control" placeholder="Contoh: Setoran Rutin Bulan Januari / Bonus Tahunan" required>
+            </div>
+
+            <div class="form-group">
+              <label for="tbgNominal" class="form-label">Nominal Setoran (IDR) <span class="req">*</span></label>
+              <div class="currency-input-wrap">
+                <span class="currency-prefix">Rp</span>
+                <input type="text" id="tbgNominal" class="form-control idr-input" inputmode="numeric" placeholder="0" required>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="tbgMetodeSelect" class="form-label">Metode / Disimpan Di</label>
+              <div class="combo-select-wrap" data-combo-id="tbgMetode">
+                <div class="combo-field-area">
+                  <select id="tbgMetodeSelect" class="form-control combo-select" onchange="handleComboSelectChange('tbgMetode')"></select>
+                  <input type="text" id="tbgMetodeManual" class="form-control combo-manual-input hidden" placeholder="Ketik nama bank / dompet / tempat simpan...">
+                </div>
+                <button type="button" id="tbgMetodeBtn" class="combo-manual-btn" onclick="toggleComboManual('tbgMetode')" title="Ketik manual jika tidak ada di daftar">✏️ Manual</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modalTabungan')">Batal</button>
+          <button type="submit" class="btn btn-primary">💾 Simpan Tabungan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       12. MODAL: PENGATURAN ACARA, STATUS LAMARAN & CATERING (SATUAN / PAKETAN)
+       ====================================================================== -->
+  <div id="modalSettings" class="modal-backdrop hidden">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3 class="modal-title">⚙️ Pengaturan Acara &amp; Kalkulator Catering</h3>
+        <button type="button" class="modal-close" onclick="closeModal('modalSettings')">&times;</button>
+      </div>
+      <form id="formSettings">
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="form-group span-2">
+              <label for="setNamaPasangan" class="form-label">Nama Pasangan / Judul Rencana</label>
+              <input type="text" id="setNamaPasangan" class="form-control" placeholder="Contoh: Rencana Bahagia Budi & Siti">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Target Tanggal Lamaran (DD/MM/YYYY)</label>
+              <div class="dmy-picker" data-date-id="setTglLamaran">
+                <input type="hidden" id="setTglLamaran">
+                <select class="form-control dmy-day" aria-label="Tanggal"></select>
+                <span class="dmy-sep">/</span>
+                <select class="form-control dmy-month" aria-label="Bulan"></select>
+                <span class="dmy-sep">/</span>
+                <select class="form-control dmy-year" aria-label="Tahun"></select>
+                <button type="button" class="dmy-clear-btn" title="Kosongkan tanggal" aria-label="Kosongkan tanggal">&times;</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Target Tanggal Pernikahan (DD/MM/YYYY)</label>
+              <div class="dmy-picker" data-date-id="setTglPernikahan">
+                <input type="hidden" id="setTglPernikahan">
+                <select class="form-control dmy-day" aria-label="Tanggal"></select>
+                <span class="dmy-sep">/</span>
+                <select class="form-control dmy-month" aria-label="Bulan"></select>
+                <span class="dmy-sep">/</span>
+                <select class="form-control dmy-year" aria-label="Tahun"></select>
+                <button type="button" class="dmy-clear-btn" title="Kosongkan tanggal" aria-label="Kosongkan tanggal">&times;</button>
+              </div>
+            </div>
+
+            <div class="form-group span-2" style="padding-top:8px;border-top:1px dashed var(--border);">
+              <label class="checkbox-card" for="setLamaranSelesai" style="margin:0;">
+                <input type="checkbox" id="setLamaranSelesai" onchange="toggleSettingsLamaranDate()">
+                <span>
+                  <span class="checkbox-title">✅ Acara Lamaran Sudah Selesai Dilaksanakan</span>
+                  <span class="checkbox-desc">Jika dicentang, seluruh nominal perencanaan aktif di Dashboard &amp; tab akan fokus pada fase Pernikahan saja. Riwayat dan total keseluruhan (Lamaran + Pernikahan) tetap tercatat rapi.</span>
+                </span>
+              </label>
+            </div>
+
+            <div class="form-group span-2" id="setTglLamaranSelesaiGroup">
+              <label class="form-label">Tanggal Acara Lamaran Selesai (DD/MM/YYYY)</label>
+              <div class="dmy-picker" data-date-id="setTglLamaranSelesai">
+                <input type="hidden" id="setTglLamaranSelesai">
+                <select class="form-control dmy-day" aria-label="Tanggal"></select>
+                <span class="dmy-sep">/</span>
+                <select class="form-control dmy-month" aria-label="Bulan"></select>
+                <span class="dmy-sep">/</span>
+                <select class="form-control dmy-year" aria-label="Tahun"></select>
+                <button type="button" class="dmy-clear-btn" title="Kosongkan tanggal" aria-label="Kosongkan tanggal">&times;</button>
+              </div>
+              <span class="form-hint">Otomatis terisi hari ini jika dibiarkan kosong saat Lamaran ditandai selesai.</span>
+            </div>
+
+            <!-- KALKULATOR CATERING: FASE LAMARAN (SATUAN VS PAKETAN) -->
+            <div class="form-group span-2" style="padding-top:8px;border-top:1px dashed var(--border);">
+              <strong style="color:var(--sage-dark);font-size:13.5px;margin-bottom:4px;">💐 Kalkulator Catering — Fase Lamaran</strong>
+              <input type="hidden" id="setModeCateringLamaran" value="satuan">
+              <div class="catering-mode-switch">
+                <button type="button" id="btnCatModeLamaranSatuan" class="catering-mode-btn active" onclick="selectCateringMode('lamaran', 'satuan')">
+                  <span>🍽️ Per Porsi (Satuan)</span>
+                  <small>Hitung otomatis &times; harga per porsi</small>
+                </button>
+                <button type="button" id="btnCatModeLamaranPaket" class="catering-mode-btn" onclick="selectCateringMode('lamaran', 'paket')">
+                  <span>📦 Paketan Catering</span>
+                  <small>Biaya tetap untuk kuota pax tertentu</small>
+                </button>
+              </div>
+
+              <div id="panelCatLamaran" class="catering-config-panel">
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label for="setRasioLamaran" class="form-label">Kelipatan Cadangan Porsi (x Tamu Hadir)</label>
+                    <input type="number" id="setRasioLamaran" class="form-control" min="0.5" max="5" step="0.1" value="1.5">
+                    <span class="form-hint">Contoh: 1.5 artinya 100 tamu hadir &rarr; butuh 150 porsi aman.</span>
+                  </div>
+
+                  <div class="form-group" id="groupCatLamaranSatuan">
+                    <label for="setHargaLamaran" class="form-label">Estimasi Harga per Porsi (IDR)</label>
+                    <div class="currency-input-wrap">
+                      <span class="currency-prefix">Rp</span>
+                      <input type="text" id="setHargaLamaran" class="form-control idr-input" inputmode="numeric" placeholder="50.000">
+                    </div>
+                  </div>
+                </div>
+
+                <div id="groupCatLamaranPaket" class="form-grid hidden">
+                  <div class="form-group span-2">
+                    <label for="setNamaPaketLamaran" class="form-label">Nama Paket / Vendor Catering (Opsional)</label>
+                    <input type="text" id="setNamaPaketLamaran" class="form-control" placeholder="Contoh: Paket Prasmanan Lamaran Berkah 150 Pax">
+                  </div>
+                  <div class="form-group">
+                    <label for="setBiayaPaketLamaran" class="form-label">Total Biaya Paket Catering (IDR) <span class="req">*</span></label>
+                    <div class="currency-input-wrap">
+                      <span class="currency-prefix">Rp</span>
+                      <input type="text" id="setBiayaPaketLamaran" class="form-control idr-input" inputmode="numeric" placeholder="7.500.000">
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label for="setPaxPaketLamaran" class="form-label">Kuota Pax / Porsi dalam Paket <span class="req">*</span></label>
+                    <input type="text" id="setPaxPaketLamaran" class="form-control int-input" inputmode="numeric" placeholder="150">
+                    <span class="form-hint">Jumlah porsi/pax yang didapat dari paket tersebut.</span>
+                  </div>
+                  <div class="form-group span-2">
+                    <label for="setHargaTambahanLamaran" class="form-label">Harga Tambahan per Pax Jika Kurang (Opsional, IDR)</label>
+                    <div class="currency-input-wrap">
+                      <span class="currency-prefix">Rp</span>
+                      <input type="text" id="setHargaTambahanLamaran" class="form-control idr-input" inputmode="numeric" placeholder="0">
+                    </div>
+                    <span class="form-hint">Diisi jika vendor mengenakan biaya per porsi tambahan apabila rekomendasi porsi melebihi kuota paket.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- KALKULATOR CATERING: FASE PERNIKAHAN (SATUAN VS PAKETAN) -->
+            <div class="form-group span-2" style="padding-top:8px;border-top:1px dashed var(--border);">
+              <strong style="color:var(--sage-dark);font-size:13.5px;margin-bottom:4px;">💍 Kalkulator Catering — Fase Pernikahan</strong>
+              <input type="hidden" id="setModeCateringNikah" value="satuan">
+              <div class="catering-mode-switch">
+                <button type="button" id="btnCatModeNikahSatuan" class="catering-mode-btn active" onclick="selectCateringMode('pernikahan', 'satuan')">
+                  <span>🍽️ Per Porsi (Satuan)</span>
+                  <small>Hitung otomatis &times; harga per porsi</small>
+                </button>
+                <button type="button" id="btnCatModeNikahPaket" class="catering-mode-btn" onclick="selectCateringMode('pernikahan', 'paket')">
+                  <span>📦 Paketan Catering</span>
+                  <small>Biaya tetap untuk kuota pax tertentu</small>
+                </button>
+              </div>
+
+              <div id="panelCatNikah" class="catering-config-panel">
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label for="setRasioNikah" class="form-label">Kelipatan Cadangan Porsi (x Tamu Hadir)</label>
+                    <input type="number" id="setRasioNikah" class="form-control" min="0.5" max="5" step="0.1" value="2">
+                    <span class="form-hint">Standar aman resepsi biasanya 1,5x sampai 2x dari jumlah tamu hadir.</span>
+                  </div>
+
+                  <div class="form-group" id="groupCatNikahSatuan">
+                    <label for="setHargaNikah" class="form-label">Estimasi Harga per Porsi (IDR)</label>
+                    <div class="currency-input-wrap">
+                      <span class="currency-prefix">Rp</span>
+                      <input type="text" id="setHargaNikah" class="form-control idr-input" inputmode="numeric" placeholder="75.000">
+                    </div>
+                  </div>
+                </div>
+
+                <div id="groupCatNikahPaket" class="form-grid hidden">
+                  <div class="form-group span-2">
+                    <label for="setNamaPaketNikah" class="form-label">Nama Paket / Vendor Catering (Opsional)</label>
+                    <input type="text" id="setNamaPaketNikah" class="form-control" placeholder="Contoh: Paket Catering Gold 500 Pax + 4 Gubukan">
+                  </div>
+                  <div class="form-group">
+                    <label for="setBiayaPaketNikah" class="form-label">Total Biaya Paket Catering (IDR) <span class="req">*</span></label>
+                    <div class="currency-input-wrap">
+                      <span class="currency-prefix">Rp</span>
+                      <input type="text" id="setBiayaPaketNikah" class="form-control idr-input" inputmode="numeric" placeholder="35.000.000">
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label for="setPaxPaketNikah" class="form-label">Kuota Pax / Porsi dalam Paket <span class="req">*</span></label>
+                    <input type="text" id="setPaxPaketNikah" class="form-control int-input" inputmode="numeric" placeholder="500">
+                    <span class="form-hint">Jumlah porsi/pax yang didapat dari paket tersebut.</span>
+                  </div>
+                  <div class="form-group span-2">
+                    <label for="setHargaTambahanNikah" class="form-label">Harga Tambahan per Pax Jika Kurang (Opsional, IDR)</label>
+                    <div class="currency-input-wrap">
+                      <span class="currency-prefix">Rp</span>
+                      <input type="text" id="setHargaTambahanNikah" class="form-control idr-input" inputmode="numeric" placeholder="0">
+                    </div>
+                    <span class="form-hint">Diisi jika vendor mengenakan biaya per porsi tambahan apabila rekomendasi porsi melebihi kuota paket.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modalSettings')">Batal</button>
+          <button type="submit" class="btn btn-primary">💾 Simpan Pengaturan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       13. MODAL: UBAH PIN KEAMANAN (PILIH PIN ADMIN ATAU PIN READ-ONLY)
+       ====================================================================== -->
+  <div id="modalChangePin" class="modal-backdrop hidden">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h3 class="modal-title">🔑 Ubah PIN Keamanan</h3>
+        <button type="button" class="modal-close" onclick="closeModal('modalChangePin')">&times;</button>
+      </div>
+      <form id="formChangePin" autocomplete="off">
+        <div class="modal-body">
+          <input type="hidden" id="pinTargetType" value="admin">
+
+          <div class="form-group mb-2">
+            <label class="form-label">Pilih PIN yang Ingin Diubah</label>
+            <div class="pin-type-switch">
+              <button type="button" id="btnPinTypeAdmin" class="pin-type-btn active" onclick="selectPinTargetType('admin')">
+                <span>🔐 PIN Admin</span>
+                <small>Akses Penuh</small>
+              </button>
+              <button type="button" id="btnPinTypeReadOnly" class="pin-type-btn" onclick="selectPinTargetType('readonly')">
+                <span>👁️ PIN Read-Only</span>
+                <small>Hanya Lihat</small>
+              </button>
+            </div>
+            <div id="pinTypeNote" class="form-hint">
+              Mengubah PIN utama untuk akses penuh (tambah, edit, hapus, &amp; pengaturan).
+            </div>
+          </div>
+
+          <div class="form-group mb-2">
+            <label for="pinOld" id="pinOldLabel" class="form-label">PIN Admin Saat Ini <span class="req">*</span></label>
+            <input type="password" id="pinOld" class="form-control" inputmode="numeric" autocomplete="new-password" required>
+            <span class="form-hint">Diperlukan untuk verifikasi keamanan pemilik aplikasi.</span>
+          </div>
+
+          <div class="form-group mb-2">
+            <label for="pinNew" id="pinNewLabel" class="form-label">PIN Admin Baru (4–16 karakter) <span class="req">*</span></label>
+            <input type="password" id="pinNew" class="form-control" inputmode="numeric" minlength="4" maxlength="16" autocomplete="new-password" required>
+          </div>
+
+          <div class="form-group">
+            <label for="pinConfirm" class="form-label">Ulangi PIN Baru <span class="req">*</span></label>
+            <input type="password" id="pinConfirm" class="form-control" inputmode="numeric" minlength="4" maxlength="16" autocomplete="new-password" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modalChangePin')">Batal</button>
+          <button type="submit" id="btnSubmitChangePin" class="btn btn-primary">🔒 Simpan PIN Admin</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       14. MODAL: KONFIRMASI ARSIPKAN DATA (DIPANGKAS / TIDAK JADI)
+       ====================================================================== -->
+  <div id="modalArchiveConfirm" class="modal-backdrop hidden">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h3 class="modal-title" style="color:var(--archive-text);">📦 Arsipkan Data</h3>
+        <button type="button" class="modal-close" onclick="closeModal('modalArchiveConfirm')">&times;</button>
+      </div>
+      <form id="formArchiveConfirm" autocomplete="off">
+        <div class="modal-body">
+          <p style="margin:0 0 8px;">Data berikut akan dipindahkan ke <strong>Pusat Arsip</strong> (dikeluarkan dari hitungan nominal utama, namun tidak dihapus permanen dan dapat dipulihkan kapan saja):</p>
+          <div id="archiveItemSummary" style="background:var(--archive-bg);border:1px solid var(--archive-border);color:var(--archive-text);padding:10px 12px;border-radius:10px;font-weight:700;font-size:13.5px;"></div>
+
+          <div class="form-group mt-2">
+            <label for="archiveReasonInput" class="form-label">Catatan / Alasan Diarsipkan (Opsional)</label>
+            <input type="text" id="archiveReasonInput" class="form-control" placeholder="Contoh: Dipangkas untuk hemat budget / Ganti vendor / Batal">
+            <span class="form-hint">Alasan ini akan tampil di tab Arsip agar mudah diingat kembali.</span>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modalArchiveConfirm')">Batal</button>
+          <button type="submit" id="btnConfirmArchiveExec" class="btn btn-primary">📦 Ya, Arsipkan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       15. MODAL: PENAMPIL & PENGELOLA BUKTI FOTO BARANG (VIEWER JERNIH)
+       ====================================================================== -->
+  <div id="modalPhotoViewer" class="modal-backdrop hidden">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3 id="photoViewerTitle" class="modal-title">🖼️ Bukti Foto Barang</h3>
+        <button type="button" class="modal-close" onclick="closeModal('modalPhotoViewer')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="photoViewerStage" class="photo-viewer-stage">
+          <div id="photoViewerLoading" style="color:#FFFFFF;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;">
+            <div class="spinner"></div>
+            <div style="font-size:13px;">Memuat bukti foto...</div>
+          </div>
+          <img id="photoViewerImg" class="photo-viewer-img hidden" src="" alt="Bukti foto barang" onclick="togglePhotoViewerZoom()" title="Klik foto untuk perbesar / normal">
+          <div id="photoViewerEmpty" class="hidden" style="color:#DCE7DD;text-align:center;padding:24px;">
+            <div style="font-size:36px;margin-bottom:8px;">📷</div>
+            <div style="font-weight:700;">Belum ada bukti foto untuk barang ini</div>
+            <div style="font-size:12px;opacity:0.85;margin-top:4px;">Gunakan tombol Kamera atau Galeri di bawah untuk menambahkan bukti pembelian.</div>
+          </div>
+        </div>
+
+        <div id="photoViewerMeta" class="photo-viewer-meta">
+          <div id="photoViewerInfoText" style="min-width:0;font-weight:600;color:var(--text-body);">-</div>
+          <button type="button" id="btnToggleViewerZoom" class="btn btn-outline btn-sm hidden" onclick="togglePhotoViewerZoom()">🔍 Perbesar</button>
+        </div>
+
+        <div id="viewerCompressStatus" class="photo-compress-badge hidden mt-2"></div>
+
+        <div id="photoViewerAdminBar" class="admin-only mt-2" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:1px dashed var(--border);">
+          <input type="file" id="viewerPhotoCameraInput" accept="image/*" capture="environment" class="hidden" onchange="handleViewerDirectPhotoUpload(this)">
+          <input type="file" id="viewerPhotoGalleryInput" accept="image/*" class="hidden" onchange="handleViewerDirectPhotoUpload(this)">
+
+          <div class="action-group">
+            <button type="button" class="btn btn-photo btn-sm" onclick="document.getElementById('viewerPhotoCameraInput').click()">📸 Ambil / Ganti via Kamera</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('viewerPhotoGalleryInput').click()">🖼️ Unggah / Ganti dari Galeri</button>
+          </div>
+          <button type="button" id="btnDeleteViewerPhoto" class="btn btn-danger btn-sm hidden" onclick="deletePhotoFromViewer()">🗑️ Hapus Foto</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('modalPhotoViewer')">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       16. MODAL: KONFIRMASI HAPUS DATA PERMANEN (WAJIB KETIK "hapus")
+       ====================================================================== -->
+  <div id="modalDeleteConfirm" class="modal-backdrop hidden">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h3 class="modal-title" style="color:var(--red-text);">🗑️ Konfirmasi Hapus Permanen</h3>
+        <button type="button" class="modal-close" onclick="closeModal('modalDeleteConfirm')">&times;</button>
+      </div>
+      <form id="formDeleteConfirm" autocomplete="off">
+        <div class="modal-body">
+          <p style="margin:0 0 8px;">Apakah Anda yakin ingin menghapus data berikut secara permanen dari Spreadsheet?</p>
+          <div id="deleteItemSummary" style="background:var(--red-bg);border:1px solid var(--red-border);color:var(--red-text);padding:10px 12px;border-radius:10px;font-weight:700;font-size:13.5px;"></div>
+
+          <div class="delete-verify-box">
+            <label for="deleteConfirmInput" class="form-label" style="display:block;text-align:center;">
+              Untuk menghindari salah tekan, ketik <span class="delete-keyword-chip">hapus</span> di bawah ini:
+            </label>
+            <input
+              type="text"
+              id="deleteConfirmInput"
+              class="form-control delete-verify-input"
+              placeholder="Ketik kata: hapus"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              oninput="onDeleteConfirmInputChange()"
+            >
+            <div id="deleteVerifyHint" class="form-hint text-center mt-1">
+              Tombol hapus akan aktif otomatis setelah kata "hapus" diketik dengan benar.
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modalDeleteConfirm')">Batal</button>
+          <button type="submit" id="btnConfirmDeleteExec" class="btn btn-danger-solid" disabled>🗑️ Ya, Hapus Permanen</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Skrip Hybrid GitHub Pages -->
+  <script src="api.js"></script>
+  <script src="app-core.js"></script>
+  <script src="app-views.js"></script>
+</body>
+</html>
